@@ -161,7 +161,7 @@ jobs:
           PYEOF
           APP=$(dirname "$PLIST")
           test -f "$APP/Assets.car"
-          # 自动测试只进独立测试目标：正式 IPA 内不得有任何测试包/测试代码痕迹
+          # 测试代码保留在仓库但构建不跑自动测试（2027-01-02 用户规矩，用户实测为准）：正式 IPA 内不得有任何测试包/测试代码痕迹
           if find verify-ipa -iname '*xctest*' -o -iname '*AutoTests*' | grep -q .; then
             echo "::error::测试文件混入正式 IPA"
             find verify-ipa -iname '*xctest*' -o -iname '*AutoTests*'
@@ -180,67 +180,6 @@ jobs:
           path: artifact/${{ env.IPA_NAME }}
           if-no-files-found: error
           retention-days: 14
-
-      # 自动测试（推广接入，照橘记试点）：IPA 已打包上传后才跑，测试失败
-      # 不阻止 IPA 产物（上面已上传），但让 job 变红定位；打 tag 发版时
-      # release job needs build，测试不过不发 Release。
-      # 截图/日志/录屏随 test-results 产物上传。
-      - name: Run simulator tests
-        run: |
-          set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          data=json.load(sys.stdin)
-          for runtime, devices in data['devices'].items():
-              if 'iOS' not in runtime: continue
-              for d in devices:
-                  if d.get('isAvailable') and 'iPhone' in d['name']:
-                      print(d['udid']); raise SystemExit
-          ")
-          echo "Simulator UDID: $UDID"
-          test -n "$UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b || true
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force ui-test-recording.mp4 &
-          echo $! > record.pid
-          sleep 2
-          set +e
-          xcodebuild test \
-            -project tingshu.xcodeproj \
-            -scheme tingshu \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath build-test \
-            -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee test.log
-          TEST_STATUS=${PIPESTATUS[0]}
-          set -e
-          kill -INT "$(cat record.pid)" || true
-          wait "$(cat record.pid)" || true
-          ls -lh ui-test-recording.mp4 || echo "录屏文件未生成"
-          exit $TEST_STATUS
-
-      - name: Export test screenshots
-        if: always()
-        run: |
-          mkdir -p screenshots
-          xcrun xcresulttool export attachments \
-            --path TestResults.xcresult \
-            --output-path screenshots || echo "截图导出失败，xcresult 里仍有附件"
-          ls -R screenshots || true
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: |
-            TestResults.xcresult
-            screenshots
-            test.log
-            ui-test-recording.mp4
-          retention-days: 14
-          if-no-files-found: ignore
 
       - name: Upload build logs
         if: always()
