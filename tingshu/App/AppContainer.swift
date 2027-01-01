@@ -75,11 +75,6 @@ final class AppContainer {
         skipSettingsStore = SkipSettingsStore()
         sourceEnabledStore = SourceEnabledStore()
         shelfLayoutStore = ShelfLayoutStore()
-        #if DEBUG
-        // UI 自动测试种子（正式包不编译，见 UITestSeed.swift）
-        UITestSeed.applyIfRequested(container: self)
-        #endif
-
     }
 }
 
