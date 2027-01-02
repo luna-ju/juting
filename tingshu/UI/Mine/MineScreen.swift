@@ -50,6 +50,7 @@ struct MineScreen: View {
             Form {
                 // 橘听：个人资料卡（照橘读）——Logo、名字、标语、四项数据卡。
                 Section {
+                    NavigationLink("迁移到 Coda（完整档案）") { MigrationExportScreen() }
                     VStack(spacing: 10) {
                         Button {
                             showAvatarPicker = true
@@ -287,7 +288,8 @@ struct MineScreen: View {
             Text("最多 40 个字，留空将恢复默认签名。")
         }
         // v2.0.5：缓存清理确认 + 结果提示
-        .alert("清理缓存？", isPresented: $showClearCacheConfirm) {
+        .alert("清理缓存", isPresented: $showClearCacheConfirm) {
+            Button("取消", role: .cancel) {}
             Button("清理", role: .destructive) {
                 let freed = CacheCleaner.clear()
                 cacheBytes = CacheCleaner.cacheSizeBytes()
@@ -296,7 +298,6 @@ struct MineScreen: View {
                 cacheMessage = "已释放 \(CacheCleaner.format(freed)) 缓存\n上次清理：\(Self.formatClearDate(cacheLastClearedAt))"
                 showCacheMessage = true
             }
-            Button("取消", role: .cancel) {}
         } message: {
             Text("将清理临时缓存（音频预取、封面图片、发现缓存），不影响已添加的离线下载与收听记录。")
         }
